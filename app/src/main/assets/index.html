@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AI 提示词工程台</title>
+  <style>
+    :root {
+      --bg: #F4F6F9;
+      --card: #FFFFFF;
+      --primary: #2563EB;
+      --primary-hover: #1D4ED8;
+      --text: #0F172A;
+      --subtext: #475569;
+      --border: #E2E8F0;
+      --danger-bg: #FEF2F2;
+      --danger-text: #991B1B;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 12px 12px 32px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .app-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .status-badge {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary);
+      background: #EFF6FF;
+      padding: 4px 10px;
+      border-radius: 999px;
+      max-width: 58%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .toggle-link {
+      font-size: 13px;
+      color: var(--primary);
+      background: none;
+      border: none;
+      padding: 4px 6px;
+      font-weight: 600;
+    }
+    label.field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--subtext);
+      margin-bottom: 4px;
+      margin-top: 8px;
+    }
+    input[type="text"], input[type="password"], select, textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 14px;
+      color: var(--text);
+      background: #F8FAFC;
+      outline: none;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      background: #FFFFFF;
+    }
+    textarea { resize: vertical; }
+    .row-flex {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn:disabled { opacity: 0.5; }
+    .btn-primary {
+      background: var(--primary);
+      color: #FFFFFF;
+      width: 100%;
+      margin-top: 10px;
+      padding: 12px;
+    }
+    .btn-secondary {
+      background: #E2E8F0;
+      color: #1E293B;
+      white-space: nowrap;
+    }
+    .btn-outline {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+    .diag-box {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+    .diag-title {
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .q-block {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+    }
+    .q-title {
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+    .opt-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 6px 4px;
+      font-size: 13.5px;
+      color: #334155;
+    }
+    .opt-item input[type="radio"], .opt-item input[type="checkbox"] {
+      margin-top: 3px;
+      transform: scale(1.15);
+      flex-shrink: 0;
+    }
+    .custom-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .custom-row input[type="text"] {
+      padding: 7px 10px;
+      font-size: 13px;
+    }
+    .mode-switch {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      background: #F1F5F9;
+      padding: 4px;
+      border-radius: 8px;
+    }
+    .mode-option {
+      flex: 1;
+      text-align: center;
+      padding: 8px 6px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--subtext);
+    }
+    .mode-option.active {
+      background: #FFFFFF;
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+    }
+    .hidden { display: none; }
+    .mono-out {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.45;
+      background: #F8FAFC;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="app-title">AI 提示词工程台</div>
+    <div class="status-badge" id="statusBadge">就绪 · 自动容灾</div>
+  </div>
+
+  <!-- API 配置折叠卡片 -->
+  <div class="card">
+    <div class="card-header" style="margin-bottom:0;">
+      <span class="card-title">API 与模型配置</span>
+      <button class="toggle-link" id="toggleConfigBtn" onclick="toggleConfig()">展开设置 ▼</button>
+    </div>
+    <div id="configBody" class="hidden" style="margin-top:10px;">
+      <label class="field-label">Gemini API Key</label>
+      <input type="password" id="apiKeyInput" placeholder="输入 AIzaSy... 开头的密钥" />
+
+      <label class="field-label">首选模型（支持自由填写）</label>
+      <div class="row-flex">
+        <input type="text" id="modelInput" list="modelList" value="gemini-3.8-flash" />
+        <datalist id="modelList">
+          <option value="gemini-3.8-flash"></option>
+          <option value="gemini-4-hydrogen"></option>
+          <option value="gemini-3.6-flash"></option>
+          <option value="gemini-3.5-flash-lite"></option>
+          <option value="gemini-3.1-flash-lite"></option>
+        </datalist>
+        <button class="btn btn-secondary" id="fetchModelsBtn" onclick="fetchModels()">检测模型</button>
+      </div>
+
+      <label class="field-label">Base URL（支持中转站地址）</label>
+      <input type="text" id="baseUrlInput" value="https://generativelanguage.googleapis.com" />
+
+      <button class="btn btn-primary" style="margin-top:12px;" onclick="saveConfig(true)">保存配置</button>
+    </div>
+  </div>
+
+  <!-- 第一步：输入核心想法 -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">第一步：输入核心想法或任务目标</span>
+    </div>
+    <textarea id="goalInput" rows="3" placeholder="例如：写一个油猴脚本，自动提取网页正文并翻译成中英双语对照..."></textarea>
+    <button class="btn btn-primary" id="btnStage1" onclick="runStage1()">1. 云端诊断并生成选择题 →</button>
+  </div>
+
+  <!-- 第二步：盲区诊断与选择题 -->
+  <div class="card hidden" id="step2Card">
+    <div class="card-header">
+      <span class="card-title">第二步：盲区诊断与决策勾选</span>
+    </div>
+
+    <div id="diagBox" class="diag-box hidden">
+      <div class="diag-title">【云端盲区诊断】</div>
+      <div id="diagText"></div>
+    </div>
+
+    <div id="questionsContainer"></div>
+
+    <div id="optContainer" class="hidden" style="margin-top:8px;">
+      <div class="q-title" style="color:#0369A1;">【可选进阶优化方向（支持多选）】</div>
+      <div id="optList"></div>
+    </div>
+
+    <label class="field-label" style="margin-top:12px;">全局补充限制 / 特殊要求（可选）</label>
+    <input type="text" id="extraInput" placeholder="例如：禁止使用第三方库、输出必须纯中文..." />
+
+    <label class="field-label" style="margin-top:12px;">目标提示词工作模式</label>
+    <div class="mode-switch">
+      <div class="mode-option active" id="modeGatekeeper" onclick="setMode('gatekeeper')">对话门禁型（先反问）</div>
+      <div class="mode-option" id="modeDirect" onclick="setMode('direct')">脚本直出型（零反问）</div>
+    </div>
+
+    <button class="btn btn-primary" id="btnStage2" onclick="runStage2()">2. 生成完整提示词并复制 →</button>
+  </div>
+
+  <!-- 第三步：最终提示词与单句微调 -->
+  <div class="card hidden" id="step3Card">
+    <div class="card-header">
+      <span class="card-title">第三步：最终生成的提示词</span>
+      <button class="btn btn-outline" onclick="copyResult()">一键复制</button>
+    </div>
+    <textarea id="resultOutput" class="mono-out" rows="10"></textarea>
+
+    <label class="field-label" style="margin-top:10px;">单句局部微调</label>
+    <div class="row-flex">
+      <input type="text" id="refineInput" placeholder="例如：把输出格式改成纯 JSON" />
+      <button class="btn btn-secondary" id="btnRefine" onclick="runRefine()">重写</button>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com";
+    const FALLBACK_MODELS = [
+      "gemini-3.8-flash",
+      "gemini-3.6-flash",
+      "gemini-3.5-flash-lite",
+      "gemini-4-hydrogen"
+    ];
+
+    const STAGE1_SYSTEM_PROMPT = `你是一个顶级的提示词架构师与需求分析专家。用户会输入一个简短的“核心想法或目标”。
+你的任务是深入剖析该目标，找出模糊地带、隐藏的技术/逻辑盲区，并主动提供高价值的优化方向。
+
+你必须严格输出合法的 JSON 格式，结构如下，不要包含任何多余文本：
+{
+  "diagnosis": "用2~3句简练的话指出原想法中缺失的关键边界、潜在漏洞或容易踩坑的地方。",
+  "questions": [
+    {
+      "id": "q1",
+      "question": "1. 关键决策问题（例如运行环境、交互方式、数据结构或严格程度）",
+      "options": [
+        "A. 具体选项一（附简短适用场景）",
+        "B. 具体选项二（附简短适用场景）",
+        "C. 具体选项三（附简短适用场景）"
+      ]
+    }
+  ],
+  "optimizations": [
+    "优化方向1：具体增强点及带来的实际收益",
+    "优化方向2：具体增强点及带来的实际收益",
+    "优化方向3：具体增强点及带来的实际收益",
+    "优化方向4：具体增强点及带来的实际收益"
+  ]
+}
+
+要求：
+1. questions 生成 3 到 4 个最核心的单选题，选项必须具体、有区分度，切忌空泛。
+2. optimizations 生成 4 到 5 个可选的进阶优化思路，供用户按需多选勾选。`;
+
+    const STAGE2_PROMPT_GATEKEEPER = `你是一个专业的提示词工程师。请根据用户的【原始核心目标】、【选择题决策结果】、【勾选的优化方向】以及【额外补充要求】，编写一份可直接复制给任意大模型（ChatGPT / Claude / Gemini / DeepSeek 等）使用的高精度提示词。
+
+生成的提示词必须严格包含以下模块，语言精炼、边界清晰，不束缚目标模型的内部推理：
+
+【环境与现状】：根据用户选择锁定技术栈、平台或已知前提。
+【核心目标】：清晰定义最终要达成的具体任务。
+【执行逻辑与优化要求】：将用户勾选的优化方向转化为具体的工程约束与交付标准。
+【输出格式契约】：明确规定输出的数据结构、语言或排版形式。
+【绝对红线（禁止事项）】：列出反向限制（如禁止过度设计、禁止输出开场白/总结、禁止编造未提供的数据等）。
+
+=== AI 强制执行协议（必须严格按阶段执行）===
+
+【阶段一：诊断与反问（本轮唯一任务，严禁跳过）】
+在给出任何最终方案或结果之前，你必须先执行以下两步：
+1. **问题与盲区诊断**：一针一线指出上述需求或输入材料中隐藏的逻辑漏洞、边界条件缺失或潜在冲突（若无明显缺陷则跳过）。
+2. **关键决策追问**：针对仍存在多条路线或细节未明确的地方，向我提出 2~4 个带选项的简短选择题，方便我快速回复。
+*强制挂起规则：本轮回复只能包含上述诊断与问题清单，绝对禁止在拿到我的回复前提前输出最终答案或完整代码。*
+
+【阶段二：精准交付（收到我的补充回复后执行）】
+结合我上一轮的回答，严格遵守【输出格式契约】和【绝对红线】，直接输出 100% 贴合需求的最终结果，不附带任何客套话。
+
+注意：你的回复只能包含最终生成的提示词本身，禁止输出任何开场白或结束语。`;
+
+    const STAGE2_PROMPT_DIRECT = `你是一个专业的提示词工程师。请根据用户的【原始核心目标】、【选择题决策结果】、【勾选的优化方向】以及【额外补充要求】，编写一份适合嵌入自动化脚本、API 调用或需要一次性直接出结果的系统级提示词。
+
+生成的提示词必须严格包含以下模块，语言精炼、指令硬核：
+
+【环境与现状】：锁定运行平台、技术栈或输入数据格式。
+【核心目标】：清晰定义需要一次性完成的最终任务。
+【执行逻辑与优化要求】：将用户勾选的优化方向转化为具体的处理规则与校验标准。
+【输出格式契约】：强制规定输出结构（如纯 JSON、单文件纯代码、指定 Markdown 格式等），方便下游直接解析或使用。
+【绝对红线（禁止事项）】：列出反向限制（禁止反问、禁止任何开场白/解释/总结、禁止编造缺失参数、禁止引入未授权依赖）。
+【缺失信息兜底】：仅当输入数据严重缺失导致根本无法执行时，才允许返回简短错误说明，否则必须直接交付最终结果。
+
+注意：你的回复只能包含最终生成的提示词本身，禁止输出任何开场白或结束语。`;
+
+    const REFINE_SYSTEM_PROMPT = `你是一个专业的提示词工程师。用户会提供【当前提示词】和一条【局部微调指令】。
+请在严格保留原提示词整体结构、约束力与核心逻辑的前提下，精准落实用户的修改要求。
+你的回复只能包含修改后的完整提示词本身，严禁输出任何解释、开场白或结束语。`;
+
+    let currentMode = "gatekeeper";
+    let renderedQuestions = [];
+    let renderedOpts = [];
+    const pendingCallbacks = {};
+
+    window.__onHttpCallback = function(reqId, status, body) {
+      const resolver = pendingCallbacks[reqId];
+      if (resolver) {
+        delete pendingCallbacks[reqId];
+        resolver({ status, body });
+      }
+    };
+
+    function nativeHttp(method, url, jsonBody = null) {
+      if (window.AndroidBridge && window.AndroidBridge.httpRequest) {
+        return new Promise((resolve) => {
+          const reqId = "req_" + Date.now() + "_" + Math.random().toString(36).slice(2);
+          pendingCallbacks[reqId] = resolve;
+          window.AndroidBridge.httpRequest(reqId, method, url, jsonBody);
+        });
+      }
+      // 浏览器直接打开调试时的兜底 fetch
+      return fetch(url, {
+        method,
+        headers: method === "POST" ? { "Content-Type": "application/json" } : {},
+        body: jsonBody
+      }).then(async (res) => ({
+        status: res.status,
+        body: await res.text()
+      })).catch((err) => ({
+        status: -1,
+        body: err.message
+      }));
+    }
+
+    function setStatus(msg) {
+      document.getElementById("statusBadge").textContent = msg;
+    }
+
+    function notify(msg) {
+      if (window.AndroidBridge && window.AndroidBridge.showToast) {
+        window.AndroidBridge.showToast(msg);
+      } else {
+        alert(msg);
+      }
+    }
+
+    function toggleConfig(forceOpen = null) {
+      const body = document.getElementById("configBody");
+      const btn = document.getElementById("toggleConfigBtn");
+      const isHidden = body.classList.contains("hidden");
+      const shouldOpen = forceOpen !== null ? forceOpen : isHidden;
+      if (shouldOpen) {
+        body.classList.remove("hidden");
+        btn.textContent = "收起设置 ▲";
+      } else {
+        body.classList.add("hidden");
+        btn.textContent = "展开设置 ▼";
+      }
+    }
+
+    function loadConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("prompt_studio_cfg") || "{}");
+        if (saved.apiKey) document.getElementById("apiKeyInput").value = saved.apiKey;
+        if (saved.model) document.getElementById("modelInput").value = saved.model;
+        if (saved.baseUrl) document.getElementById("baseUrlInput").value = saved.baseUrl;
+        if (!saved.apiKey) toggleConfig(true);
+      } catch (e) {
+        toggleConfig(true);
+      }
+    }
+
+    function saveConfig(showTip = false) {
+      const cfg = {
+        apiKey: document.getElementById("apiKeyInput").value.trim(),
+        model: document.getElementById("modelInput").value.trim() || "gemini-3.8-flash",
+        baseUrl: (document.getElementById("baseUrlInput").value.trim() || DEFAULT_BASE_URL).replace(/\/+$/, "")
+      };
+      localStorage.setItem("prompt_studio_cfg", JSON.stringify(cfg));
+      if (showTip) {
+        notify("配置已保存");
+        toggleConfig(false);
+      }
+      return cfg;
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.getElementById("modeGatekeeper").classList.toggle("active", mode === "gatekeeper");
+      document.getElementById("modeDirect").classList.toggle("active", mode === "direct");
+    }
+
+    function extractJsonBlock(rawText) {
+      let cleaned = rawText.trim()
+        .replace(/^```(?:json)?\s*/i, "")
+        .replace(/\s*```$/, "");
+      try {
+        return JSON.parse(cleaned);
+      } catch (e) {
+        const match = cleaned.match(/\{[\s\S]*\}/);
+        if (match) return JSON.parse(match[0]);
+        throw new Error("返回结果不是有效 JSON");
+      }
+    }
+
+    async function fetchModels() {
+      const cfg = saveConfig(false);
+      if (!cfg.apiKey) {
+        notify("请先输入 API Key");
+        return;
+      }
+      const btn = document.getElementById("fetchModelsBtn");
+      btn.disabled = true;
+      setStatus("正在检测模型...");
+      try {
+        const res = await nativeHttp("GET", `${cfg.baseUrl}/v1beta/models?key=${encodeURIComponent(cfg.apiKey)}`);
+        if (res.status !== 200) throw new Error(`HTTP ${res.status}: ${res.body.slice(0, 120)}`);
+        const data = JSON.parse(res.body);
+        const exclude = ["embedding", "tts", "image", "veo", "lyria", "robotics", "transcribe", "live", "decision"];
+        const models = (data.models || [])
+          .filter(m => (m.supportedGenerationMethods || []).includes("generateContent"))
+          .map(m => (m.name || "").replace("models/", ""))
+          .filter(name => !exclude.some(k => name.toLowerCase().includes(k)));
+
+        if (models.length > 0) {
+          const dl = document.getElementById("modelList");
+          dl.innerHTML = models.map(m => `<option value="${m}"></option>`).join("");
+          const preferred = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-4-hydrogen"].find(m => models.includes(m)) || models[0];
+          document.getElementById("modelInput").value = preferred;
+          saveConfig(false);
+          setStatus(`检测到 ${models.length} 个模型`);
+          notify(`已更新 ${models.length} 个可用模型`);
+        }
+      } catch (e) {
+        setStatus("模型检测失败");
+        alert("检测失败：" + e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function callGemini(systemPrompt, userPrompt, jsonMode = false) {
+      const cfg = saveConfig(false);
+      if (!cfg.apiKey) {
+        toggleConfig(true);
+        throw new Error("请先展开设置并填入 API Key");
+      }
+
+      const candidates = [cfg.model];
+      for (const m of FALLBACK_MODELS) {
+        if (!candidates.includes(m)) candidates.push(m);
+      }
+
+      let lastErr = "";
+      for (let i = 0; i < candidates.length; i++) {
+        const model = candidates[i];
+        if (i > 0) setStatus(`主模型繁忙，切换至 ${model}...`);
+
+        const genConfig = { temperature: 0.4 };
+        if (jsonMode) genConfig.responseMimeType = "application/json";
+
+        const payload = JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+          generationConfig: genConfig
+        });
+
+        const url = `${cfg.baseUrl}/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`;
+        const res = await nativeHttp("POST", url, payload);
+
+        if (res.status === 200) {
+          const parsed = JSON.parse(res.body);
+          const text = parsed.candidates[0].content.parts[0].text;
+          return { text, model };
+        }
+
+        lastErr = `[${model}] HTTP ${res.status}: ${res.body.slice(0, 160)}`;
+        if (res.status === 400 && res.body.includes("API_KEY_INVALID")) {
+          throw new Error("API Key 无效，请检查设置");
+        }
+      }
+      throw new Error("所有可用模型均调用失败：
+" + lastErr);
+    }
+
+    async function runStage1() {
+      const goal = document.getElementById("goalInput").value.trim();
+      if (!goal) {
+        notify("请先输入核心想法");
+        return;
+      }
+      const btn = document.getElementById("btnStage1");
+      btn.disabled = true;
+      setStatus("云端诊断中...");
+      try {
+        const { text, model } = await callGemini(STAGE1_SYSTEM_PROMPT, `核心想法：${goal}`, true);
+        const data = extractJsonBlock(text);
+        renderStage2(data, model);
+      } catch (e) {
+        setStatus("诊断出错");
+        alert(e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function renderStage2(data, usedModel) {
+      document.getElementById("step2Card").classList.remove("hidden");
+      setStatus(`由 ${usedModel} 诊断完成`);
+
+      const diagBox = document.getElementById("diagBox");
+      if (data.diagnosis) {
+        diagBox.classList.remove("hidden");
+        document.getElementById("diagText").textContent = data.diagnosis;
+      } else {
+        diagBox.classList.add("hidden");
+      }
+
+      const qContainer = document.getElementById("questionsContainer");
+      qContainer.innerHTML = "";
+      renderedQuestions = data.questions || [];
+
+      renderedQuestions.forEach((q, qIdx) => {
+        const block = document.createElement("div");
+        block.className = "q-block";
+
+        const title = document.createElement("div");
+        title.className = "q-title";
+        title.textContent = q.question;
+        block.appendChild(title);
+
+        (q.options || []).forEach((opt, oIdx) => {
+          const label = document.createElement("label");
+          label.className = "opt-item";
+          const radio = document.createElement("input");
+          radio.type = "radio";
+          radio.name = `q_${qIdx}`;
+          radio.value = opt;
+          if (oIdx === 0) radio.checked = true;
+          const span = document.createElement("span");
+          span.textContent = opt;
+          label.appendChild(radio);
+          label.appendChild(span);
+          block.appendChild(label);
+        });
+
+        // 自定义输入单选项
+        const customRow = document.createElement("div");
+        customRow.className = "custom-row";
+        const customRadio = document.createElement("input");
+        customRadio.type = "radio";
+        customRadio.name = `q_${qIdx}`;
+        customRadio.value = "__CUSTOM__";
+        const customInput = document.createElement("input");
+        customInput.type = "text";
+        customInput.id = `custom_input_${qIdx}`;
+        customInput.placeholder = "自定义选项内容...";
+        customInput.addEventListener("focus", () => { customRadio.checked = true; });
+
+        customRow.appendChild(customRadio);
+        customRow.appendChild(customInput);
+        block.appendChild(customRow);
+
+        qContainer.appendChild(block);
+      });
+
+      const optContainer = document.getElementById("optContainer");
+      const optList = document.getElementById("optList");
+      optList.innerHTML = "";
+      renderedOpts = data.optimizations || [];
+
+      if (renderedOpts.length > 0) {
+        optContainer.classList.remove("hidden");
+        renderedOpts.forEach((optText, idx) => {
+          const label = document.createElement("label");
+          label.className = "opt-item";
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.id = `opt_cb_${idx}`;
+          const span = document.createElement("span");
+          span.textContent = optText;
+          label.appendChild(cb);
+          label.appendChild(span);
+          optList.appendChild(label);
+        });
+      } else {
+        optContainer.classList.add("hidden");
+      }
+
+      document.getElementById("step2Card").scrollIntoView({ behavior: "smooth" });
+    }
+
+    async function runStage2() {
+      const goal = document.getElementById("goalInput").value.trim();
+      const answers = renderedQuestions.map((q, idx) => {
+        const checked = document.querySelector(`input[name="q_${idx}"]:checked`);
+        let val = checked ? checked.value : "";
+        if (val === "__CUSTOM__") {
+          const customTxt = document.getElementById(`custom_input_${idx}`).value.trim();
+          val = customTxt ? `自定义要求：${customTxt}` : "未填写自定义内容";
+        }
+        return `- ${q.question}: ${val}`;
+      });
+
+      const selectedOpts = renderedOpts
+        .filter((_, idx) => document.getElementById(`opt_cb_${idx}`)?.checked)
+        .map(txt => `- ${txt}`);
+
+      const extra = document.getElementById("extraInput").value.trim();
+
+      const userPrompt =
+        `【原始核心目标】：
+${goal}
+
+` +
+        `【选择题决策结果】：
+${answers.length ? answers.join("
+") : "无"}
+
+` +
+        `【勾选的优化方向】：
+${selectedOpts.length ? selectedOpts.join("
+") : "无额外优化"}
+
+` +
+        `【额外补充要求】：
+${extra || "无"}`;
+
+      const sysPrompt = currentMode === "gatekeeper" ? STAGE2_PROMPT_GATEKEEPER : STAGE2_PROMPT_DIRECT;
+
+      const btn = document.getElementById("btnStage2");
+      btn.disabled = true;
+      setStatus("正在生成提示词...");
+      try {
+        const { text, model } = await callGemini(sysPrompt, userPrompt, false);
+        showResult(text.trim(), model);
+      } catch (e) {
+        setStatus("生成失败");
+        alert(e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function runRefine() {
+      const currentPrompt = document.getElementById("resultOutput").value.trim();
+      const instruction = document.getElementById("refineInput").value.trim();
+      if (!currentPrompt || !instruction) {
+        notify("请先输入微调要求");
+        return;
+      }
+      const btn = document.getElementById("btnRefine");
+      btn.disabled = true;
+      setStatus("局部微调中...");
+      try {
+        const userMsg = `【当前提示词】：
+${currentPrompt}
+
+【局部微调指令】：
+${instruction}`;
+        const { text, model } = await callGemini(REFINE_SYSTEM_PROMPT, userMsg, false);
+        document.getElementById("refineInput").value = "";
+        showResult(text.trim(), model);
+      } catch (e) {
+        setStatus("微调失败");
+        alert(e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function showResult(text, model) {
+      const card = document.getElementById("step3Card");
+      card.classList.remove("hidden");
+      document.getElementById("resultOutput").value = text;
+      copyResult();
+      setStatus(`已生成并复制（${model}）`);
+      card.scrollIntoView({ behavior: "smooth" });
+    }
+
+    function copyResult() {
+      const text = document.getElementById("resultOutput").value.trim();
+      if (!text) return;
+      if (window.AndroidBridge && window.AndroidBridge.copyToClipboard) {
+        window.AndroidBridge.copyToClipboard(text);
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(text);
+      }
+    }
+
+    loadConfig();
+  </script>
+</body>
+</html>
